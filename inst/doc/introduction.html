@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Dr. Merwan Roudane" />
+
+<meta name="date" content="2026-02-01" />
+
+<title>Introduction to Quantile-on-Quantile Regression</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Introduction to Quantile-on-Quantile
+Regression</h1>
+<h4 class="author">Dr. Merwan Roudane</h4>
+<h4 class="date">2026-02-01</h4>
+
+
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>The <strong>QuantileOnQuantile</strong> package implements the
+Quantile-on-Quantile (QQ) regression methodology developed by Sim and
+Zhou (2015). This approach estimates the effect that quantiles of one
+variable have on quantiles of another, capturing the dependence between
+their distributions.</p>
+<div id="why-quantile-on-quantile-regression" class="section level3">
+<h3>Why Quantile-on-Quantile Regression?</h3>
+<p>Traditional regression methods like OLS estimate the effect of
+independent variables on the <em>conditional mean</em> of the dependent
+variable. Quantile regression extends this by estimating effects on
+<em>conditional quantiles</em>. However, both approaches treat the
+independent variable as a single entity, ignoring the possibility that
+the relationship may vary depending on whether the independent variable
+takes extreme or moderate values.</p>
+<p>The QQ approach addresses this limitation by:</p>
+<ol style="list-style-type: decimal">
+<li>Modeling the <strong>quantile of Y</strong> (the dependent variable)
+as the outcome</li>
+<li>Examining the effect of different <strong>quantiles of X</strong>
+(the independent variable)</li>
+<li>Producing coefficients indexed by both <span class="math inline">\(\theta\)</span> (quantile of Y) and <span class="math inline">\(\tau\)</span> (quantile of X)</li>
+</ol>
+<p>This allows researchers to ask questions like: - Do large positive
+shocks in X affect Y differently than large negative shocks? - Does the
+relationship between X and Y depend on market conditions (bull vs bear)?
+- Is the dependence between variables stronger in the tails of their
+distributions?</p>
+</div>
+<div id="the-original-application-oil-prices-and-stock-returns" class="section level3">
+<h3>The Original Application: Oil Prices and Stock Returns</h3>
+<p>Sim and Zhou (2015) applied this methodology to examine the
+relationship between oil price shocks and US stock returns. They found
+that:</p>
+<ol style="list-style-type: decimal">
+<li>Large negative oil price shocks (low <span class="math inline">\(\tau\)</span>) can positively affect US equities
+when the stock market is performing well (high <span class="math inline">\(\theta\)</span>)</li>
+<li>Positive oil price shocks have weak effects regardless of market
+conditions</li>
+<li>The relationship is asymmetric and depends on both the nature of oil
+shocks and market state</li>
+</ol>
+</div>
+</div>
+<div id="installation" class="section level2">
+<h2>Installation</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Install from CRAN (when available)</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;QuantileOnQuantile&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># Install from GitHub</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co"># install.packages(&quot;devtools&quot;)</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">&quot;merwanroudane/qq&quot;</span>)</span></code></pre></div>
+</div>
+<div id="quick-start" class="section level2">
+<h2>Quick Start</h2>
+<div id="basic-usage" class="section level3">
+<h3>Basic Usage</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(QuantileOnQuantile)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; QuantileOnQuantile v1.0.0</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; Based on: Sim &amp; Zhou (2015) doi:10.1016/j.jbankfin.2015.01.013</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; Type ?QuantileOnQuantile for help, or vignette(&#39;introduction&#39;) for tutorial.</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co"># Generate example data</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">300</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">*</span> x <span class="sc">+</span> <span class="fl">0.3</span> <span class="sc">*</span> x <span class="sc">*</span> (x <span class="sc">&lt;</span> <span class="dv">0</span>) <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="at">sd =</span> <span class="fl">0.5</span>)  <span class="co"># Asymmetric relationship</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co"># Run QQ regression</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">qq_regression</span>(y, x, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co"># Print summary</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="fu">print</span>(result)</span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; Quantile-on-Quantile Regression Results</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; ========================================</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; Call:</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; qq_regression(y = y, x = x, verbose = FALSE)</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; Number of observations: 300 </span></span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt; Y quantiles: 19 levels</span></span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt; X quantiles: 19 levels</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; Total combinations: 361 </span></span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co">#&gt; Coefficient Summary:</span></span>
+<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a><span class="co">#&gt;   Mean: 0.8204 </span></span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a><span class="co">#&gt;   Min:  0.6102 </span></span>
+<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="co">#&gt;   Max:  1.4603 </span></span>
+<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a><span class="co">#&gt; Significant at 0.05: 360 of 361</span></span></code></pre></div>
+</div>
+<div id="summary-statistics" class="section level3">
+<h3>Summary Statistics</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Get detailed summary</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">summary</span>(result)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; Quantile-on-Quantile Regression Summary</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; =======================================</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; Data:</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt;   Observations: 300 </span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt;   Y quantiles: 19 levels</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt;   X quantiles: 19 levels</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt;   Total combinations: 361 </span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt;   Complete results: 361 </span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; Coefficient Statistics:</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt;   Mean:   0.8204 </span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt;   Median: 0.7868 </span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt;   Min:    0.6102 </span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt;   Max:    1.4603 </span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt;   SD:     0.1375 </span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; R-squared Statistics:</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt;   Mean:   0.3289 </span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt;   Median: 0.3232 </span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt;   Min:    0.2083 </span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt;   Max:    0.527 </span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; Significance:</span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt;   p &lt; 0.05: 360 of 361 </span></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt;   p &lt; 0.01: 356 of 361</span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a></span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a><span class="co"># Get statistics as data frame</span></span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a>stats <span class="ot">&lt;-</span> <span class="fu">qq_statistics</span>(result)</span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a><span class="fu">print</span>(stats)</span>
+<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a><span class="co">#&gt;                 Statistic    Value</span></span>
+<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a><span class="co">#&gt; 1        Mean Coefficient   0.8204</span></span>
+<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a><span class="co">#&gt; 2      Median Coefficient   0.7868</span></span>
+<span id="cb3-37"><a href="#cb3-37" tabindex="-1"></a><span class="co">#&gt; 3         Min Coefficient   0.6102</span></span>
+<span id="cb3-38"><a href="#cb3-38" tabindex="-1"></a><span class="co">#&gt; 4         Max Coefficient   1.4603</span></span>
+<span id="cb3-39"><a href="#cb3-39" tabindex="-1"></a><span class="co">#&gt; 5          SD Coefficient   0.1375</span></span>
+<span id="cb3-40"><a href="#cb3-40" tabindex="-1"></a><span class="co">#&gt; 6          Mean R-squared   0.3289</span></span>
+<span id="cb3-41"><a href="#cb3-41" tabindex="-1"></a><span class="co">#&gt; 7        Median R-squared   0.3232</span></span>
+<span id="cb3-42"><a href="#cb3-42" tabindex="-1"></a><span class="co">#&gt; 8           Min R-squared   0.2083</span></span>
+<span id="cb3-43"><a href="#cb3-43" tabindex="-1"></a><span class="co">#&gt; 9           Max R-squared   0.5270</span></span>
+<span id="cb3-44"><a href="#cb3-44" tabindex="-1"></a><span class="co">#&gt; 10 Significant (p &lt; 0.05) 360.0000</span></span>
+<span id="cb3-45"><a href="#cb3-45" tabindex="-1"></a><span class="co">#&gt; 11          Total Results 361.0000</span></span></code></pre></div>
+</div>
+</div>
+<div id="visualization" class="section level2">
+<h2>Visualization</h2>
+<p>The package provides several interactive visualization options using
+plotly.</p>
+<div id="d-surface-plot" class="section level3">
+<h3>3D Surface Plot</h3>
+<p>The 3D surface plot is the signature visualization of the QQ
+approach, showing how coefficients vary across both dimensions.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Coefficient surface with MATLAB-style Jet colorscale</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">plot_qq_3d</span>(result, <span class="at">type =</span> <span class="st">&quot;coefficient&quot;</span>, <span class="at">colorscale =</span> <span class="st">&quot;Jet&quot;</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co"># R-squared surface with Viridis colorscale</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">plot_qq_3d</span>(result, <span class="at">type =</span> <span class="st">&quot;rsquared&quot;</span>, <span class="at">colorscale =</span> <span class="st">&quot;Viridis&quot;</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co"># P-value surface</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">plot_qq_3d</span>(result, <span class="at">type =</span> <span class="st">&quot;pvalue&quot;</span>, <span class="at">colorscale =</span> <span class="st">&quot;Plasma&quot;</span>)</span></code></pre></div>
+</div>
+<div id="available-color-scales" class="section level3">
+<h3>Available Color Scales</h3>
+<p>The package supports several color scales:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">qq_colorscales</span>()</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; Available Color Scales for QQ Regression Plots</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; ===============================================</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;   Jet        : MATLAB-style rainbow (blue -&gt; cyan -&gt; green -&gt; yellow -&gt; red)</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   BlueRed    : Diverging scale (blue = low, red = high)</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   Viridis    : Perceptually uniform, colorblind-friendly</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;   Plasma     : Perceptually uniform, high contrast</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; Usage:</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt;   plot_qq_3d(result, colorscale = &quot;Jet&quot;)</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt;   plot_qq_heatmap(result, colorscale = &quot;Viridis&quot;)</span></span></code></pre></div>
+<ul>
+<li><strong>Jet</strong>: MATLAB-style rainbow (blue -&gt; cyan -&gt;
+green -&gt; yellow -&gt; red)</li>
+<li><strong>BlueRed</strong>: Diverging scale, useful for coefficients
+centered around zero</li>
+<li><strong>Viridis</strong>: Perceptually uniform,
+colorblind-friendly</li>
+<li><strong>Plasma</strong>: High contrast, perceptually uniform</li>
+</ul>
+</div>
+<div id="heatmaps" class="section level3">
+<h3>Heatmaps</h3>
+<p>Heatmaps provide a 2D view of the results:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Coefficient heatmap</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">plot_qq_heatmap</span>(result, <span class="at">type =</span> <span class="st">&quot;coefficient&quot;</span>, <span class="at">colorscale =</span> <span class="st">&quot;Viridis&quot;</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co"># R-squared heatmap</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">plot_qq_heatmap</span>(result, <span class="at">type =</span> <span class="st">&quot;rsquared&quot;</span>, <span class="at">colorscale =</span> <span class="st">&quot;Plasma&quot;</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co"># P-value heatmap</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="fu">plot_qq_heatmap</span>(result, <span class="at">type =</span> <span class="st">&quot;pvalue&quot;</span>, <span class="at">colorscale =</span> <span class="st">&quot;Jet&quot;</span>)</span></code></pre></div>
+</div>
+<div id="contour-plot" class="section level3">
+<h3>Contour Plot</h3>
+<p>Contour plots show level curves of the coefficient surface:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">plot_qq_contour</span>(result, <span class="at">colorscale =</span> <span class="st">&quot;Jet&quot;</span>, <span class="at">show_labels =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+<div id="quantile-correlation" class="section level3">
+<h3>Quantile Correlation</h3>
+<p>The correlation heatmap shows the relationship between quantiles of
+both variables:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">plot_qq_correlation</span>(y, x, <span class="at">quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="at">by =</span> <span class="fl">0.1</span>))</span></code></pre></div>
+</div>
+</div>
+<div id="detailed-example-simulating-asymmetric-relationships" class="section level2">
+<h2>Detailed Example: Simulating Asymmetric Relationships</h2>
+<p>Let’s create data that mimics the oil-stock relationship from the
+original paper:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2015</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">500</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co"># Generate &quot;oil shocks&quot;</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>oil_shock <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co"># Generate &quot;stock returns&quot; with asymmetric response</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>stock_return <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) {</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  <span class="co"># Base return</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  base_return <span class="ot">&lt;-</span> <span class="fl">0.01</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  </span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  <span class="co"># Asymmetric effect</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="cf">if</span> (oil_shock[i] <span class="sc">&lt;</span> <span class="fu">quantile</span>(oil_shock, <span class="fl">0.3</span>)) {</span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>    <span class="co"># Large negative oil shocks have positive effect</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>    effect <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">0.02</span> <span class="sc">*</span> oil_shock[i]</span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>  } <span class="cf">else</span> <span class="cf">if</span> (oil_shock[i] <span class="sc">&gt;</span> <span class="fu">quantile</span>(oil_shock, <span class="fl">0.7</span>)) {</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>    <span class="co"># Large positive oil shocks have weak effect</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>    effect <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">0.005</span> <span class="sc">*</span> oil_shock[i]</span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>    <span class="co"># Moderate shocks have little effect</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>    effect <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">0.001</span> <span class="sc">*</span> oil_shock[i]</span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  }</span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  </span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  stock_return[i] <span class="ot">&lt;-</span> base_return <span class="sc">+</span> effect <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">1</span>, <span class="at">sd =</span> <span class="fl">0.04</span>)</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>}</span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co"># Run QQ regression with finer grid</span></span>
+<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a>result_oil <span class="ot">&lt;-</span> <span class="fu">qq_regression</span>(</span>
+<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a>  <span class="at">y =</span> stock_return, </span>
+<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a>  <span class="at">x =</span> oil_shock,</span>
+<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a>  <span class="at">y_quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="at">by =</span> <span class="fl">0.1</span>),</span>
+<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a>  <span class="at">x_quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="at">by =</span> <span class="fl">0.1</span>),</span>
+<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a>)</span>
+<span id="cb9-36"><a href="#cb9-36" tabindex="-1"></a></span>
+<span id="cb9-37"><a href="#cb9-37" tabindex="-1"></a><span class="co"># Print summary</span></span>
+<span id="cb9-38"><a href="#cb9-38" tabindex="-1"></a><span class="fu">print</span>(result_oil)</span>
+<span id="cb9-39"><a href="#cb9-39" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-40"><a href="#cb9-40" tabindex="-1"></a><span class="co">#&gt; Quantile-on-Quantile Regression Results</span></span>
+<span id="cb9-41"><a href="#cb9-41" tabindex="-1"></a><span class="co">#&gt; ========================================</span></span>
+<span id="cb9-42"><a href="#cb9-42" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-43"><a href="#cb9-43" tabindex="-1"></a><span class="co">#&gt; Call:</span></span>
+<span id="cb9-44"><a href="#cb9-44" tabindex="-1"></a><span class="co">#&gt; qq_regression(y = stock_return, x = oil_shock, y_quantiles = seq(0.1, </span></span>
+<span id="cb9-45"><a href="#cb9-45" tabindex="-1"></a><span class="co">#&gt;     0.9, by = 0.1), x_quantiles = seq(0.1, 0.9, by = 0.1), verbose = FALSE)</span></span>
+<span id="cb9-46"><a href="#cb9-46" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-47"><a href="#cb9-47" tabindex="-1"></a><span class="co">#&gt; Number of observations: 500 </span></span>
+<span id="cb9-48"><a href="#cb9-48" tabindex="-1"></a><span class="co">#&gt; Y quantiles: 9 levels</span></span>
+<span id="cb9-49"><a href="#cb9-49" tabindex="-1"></a><span class="co">#&gt; X quantiles: 9 levels</span></span>
+<span id="cb9-50"><a href="#cb9-50" tabindex="-1"></a><span class="co">#&gt; Total combinations: 81 </span></span>
+<span id="cb9-51"><a href="#cb9-51" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-52"><a href="#cb9-52" tabindex="-1"></a><span class="co">#&gt; Coefficient Summary:</span></span>
+<span id="cb9-53"><a href="#cb9-53" tabindex="-1"></a><span class="co">#&gt;   Mean: -0.0234 </span></span>
+<span id="cb9-54"><a href="#cb9-54" tabindex="-1"></a><span class="co">#&gt;   Min:  -0.046 </span></span>
+<span id="cb9-55"><a href="#cb9-55" tabindex="-1"></a><span class="co">#&gt;   Max:  -0.0031 </span></span>
+<span id="cb9-56"><a href="#cb9-56" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-57"><a href="#cb9-57" tabindex="-1"></a><span class="co">#&gt; Significant at 0.05: 69 of 81</span></span></code></pre></div>
+</div>
+<div id="working-with-results" class="section level2">
+<h2>Working with Results</h2>
+<div id="extracting-results" class="section level3">
+<h3>Extracting Results</h3>
+<p>The results are stored in a data frame:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># Access raw results</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">head</span>(result_oil<span class="sc">$</span>results)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt;   y_quantile x_quantile  coefficient  std_error    t_value    p_value</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; 1        0.1        0.1 -0.003145838 0.02413509 -0.1303429 0.89683985</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt; 2        0.2        0.1 -0.031636163 0.02586211 -1.2232631 0.22720195</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt; 3        0.3        0.1 -0.031180344 0.02435317 -1.2803401 0.20657833</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt; 4        0.4        0.1 -0.023552074 0.02156900 -1.0919408 0.28030970</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt; 5        0.5        0.1 -0.042512061 0.02129035 -1.9967764 0.05153707</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt; 6        0.6        0.1 -0.037150726 0.01716210 -2.1646958 0.03541426</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt;    r_squared              method</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; 1 0.00796267 quantile_regression</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; 2 0.02912363 quantile_regression</span></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt; 3 0.03286816 quantile_regression</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt; 4 0.04825456 quantile_regression</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt; 5 0.05179744 quantile_regression</span></span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co">#&gt; 6 0.07560317 quantile_regression</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co"># Convert to matrix format</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a>coef_matrix <span class="ot">&lt;-</span> <span class="fu">qq_to_matrix</span>(result_oil, <span class="at">type =</span> <span class="st">&quot;coefficient&quot;</span>)</span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">round</span>(coef_matrix, <span class="dv">4</span>))</span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="co">#&gt;         0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     0.9</span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="co">#&gt; 0.1 -0.0031 -0.0303 -0.0194 -0.0300 -0.0194 -0.0154 -0.0131 -0.0190 -0.0177</span></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="co">#&gt; 0.2 -0.0316 -0.0373 -0.0283 -0.0265 -0.0178 -0.0127 -0.0127 -0.0168 -0.0131</span></span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="co">#&gt; 0.3 -0.0312 -0.0460 -0.0367 -0.0230 -0.0146 -0.0110 -0.0098 -0.0110 -0.0098</span></span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co">#&gt; 0.4 -0.0236 -0.0422 -0.0326 -0.0303 -0.0168 -0.0168 -0.0144 -0.0144 -0.0128</span></span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a><span class="co">#&gt; 0.5 -0.0425 -0.0428 -0.0261 -0.0280 -0.0204 -0.0188 -0.0175 -0.0168 -0.0145</span></span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a><span class="co">#&gt; 0.6 -0.0372 -0.0372 -0.0320 -0.0308 -0.0199 -0.0193 -0.0153 -0.0152 -0.0132</span></span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt; 0.7 -0.0308 -0.0382 -0.0339 -0.0305 -0.0245 -0.0229 -0.0165 -0.0164 -0.0126</span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt; 0.8 -0.0307 -0.0357 -0.0341 -0.0342 -0.0252 -0.0247 -0.0221 -0.0177 -0.0147</span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt; 0.9 -0.0179 -0.0261 -0.0244 -0.0368 -0.0263 -0.0266 -0.0257 -0.0188 -0.0161</span></span></code></pre></div>
+</div>
+<div id="exporting-results" class="section level3">
+<h3>Exporting Results</h3>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Export to CSV</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">qq_export</span>(result_oil, <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">&quot;qq_results.csv&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div id="customizing-quantile-grids" class="section level2">
+<h2>Customizing Quantile Grids</h2>
+<p>You can customize the quantile grid for more or less granularity:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># Coarse grid (faster computation)</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>result_coarse <span class="ot">&lt;-</span> <span class="fu">qq_regression</span>(</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">y =</span> stock_return,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">x =</span> oil_shock,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">y_quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.2</span>, <span class="fl">0.8</span>, <span class="at">by =</span> <span class="fl">0.2</span>),</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="at">x_quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.2</span>, <span class="fl">0.8</span>, <span class="at">by =</span> <span class="fl">0.2</span>),</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>)</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co"># Fine grid (more detail, slower)</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>result_fine <span class="ot">&lt;-</span> <span class="fu">qq_regression</span>(</span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>  <span class="at">y =</span> stock_return,</span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>  <span class="at">x =</span> oil_shock,</span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>  <span class="at">y_quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.05</span>, <span class="fl">0.95</span>, <span class="at">by =</span> <span class="fl">0.05</span>),</span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>  <span class="at">x_quantiles =</span> <span class="fu">seq</span>(<span class="fl">0.05</span>, <span class="fl">0.95</span>, <span class="at">by =</span> <span class="fl">0.05</span>),</span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a>)</span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Coarse grid combinations:&quot;</span>, <span class="fu">nrow</span>(result_coarse<span class="sc">$</span>results), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a><span class="co">#&gt; Coarse grid combinations: 16</span></span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Fine grid combinations:&quot;</span>, <span class="fu">nrow</span>(result_fine<span class="sc">$</span>results), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co">#&gt; Fine grid combinations: 361</span></span></code></pre></div>
+</div>
+<div id="methodology-details" class="section level2">
+<h2>Methodology Details</h2>
+<div id="the-qq-model" class="section level3">
+<h3>The QQ Model</h3>
+<p>The QQ approach is based on the following model:</p>
+<p><span class="math display">\[r_t^\theta = \beta^\theta(Oil_t) +
+\alpha^\theta r_{t-1} + v_t^\theta\]</span></p>
+<p>where <span class="math inline">\(r_t^\theta\)</span> is the <span class="math inline">\(\theta\)</span>-quantile of the return and <span class="math inline">\(\beta^\theta(\cdot)\)</span> is an unknown
+function.</p>
+<p>Taking a Taylor expansion around the <span class="math inline">\(\tau\)</span>-quantile of oil shocks (<span class="math inline">\(Oil^\tau\)</span>):</p>
+<p><span class="math display">\[\beta^\theta(Oil_t) \approx
+\beta_0(\theta, \tau) + \beta_1(\theta, \tau)(Oil_t -
+Oil^\tau)\]</span></p>
+<p>The key insight is that <span class="math inline">\(\beta_0(\theta,
+\tau)\)</span> and <span class="math inline">\(\beta_1(\theta,
+\tau)\)</span> are <em>doubly indexed</em> by <span class="math inline">\(\theta\)</span> and <span class="math inline">\(\tau\)</span>, capturing the dependence between
+both distributions.</p>
+</div>
+<div id="estimation" class="section level3">
+<h3>Estimation</h3>
+<p>The estimation proceeds by:</p>
+<ol style="list-style-type: decimal">
+<li>For each <span class="math inline">\(\tau\)</span> (quantile of X):
+subset data where X &lt;= quantile(X, <span class="math inline">\(\tau\)</span>)</li>
+<li>For each <span class="math inline">\(\theta\)</span> (quantile of
+Y): perform quantile regression</li>
+<li>Extract coefficients and compute pseudo R-squared</li>
+</ol>
+<p>The pseudo R-squared is computed as:</p>
+<p><span class="math display">\[R^2 = 1 - \frac{\sum \rho_\theta(y -
+\hat{y})}{\sum \rho_\theta(y - Q_\theta(y))}\]</span></p>
+<p>where <span class="math inline">\(\rho_\theta(u) = u(\theta - I(u
+&lt; 0))\)</span> is the check function.</p>
+</div>
+</div>
+<div id="comparison-with-standard-methods" class="section level2">
+<h2>Comparison with Standard Methods</h2>
+<div id="ols-vs-quantile-regression-vs-qq" class="section level3">
+<h3>OLS vs Quantile Regression vs QQ</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>What it estimates</th>
+<th>Captures heterogeneity in…</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OLS</td>
+<td>E[Y</td>
+<td>X]</td>
+</tr>
+<tr class="even">
+<td>Quantile Regression</td>
+<td>Q_theta[Y</td>
+<td>X]</td>
+</tr>
+<tr class="odd">
+<td>QQ Regression</td>
+<td>Q_theta[Y</td>
+<td>X_tau]</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="when-to-use-qq-regression" class="section level3">
+<h3>When to Use QQ Regression</h3>
+<p>Use QQ regression when you suspect that:</p>
+<ol style="list-style-type: decimal">
+<li>The effect of X on Y varies across the distribution of Y (e.g., bull
+vs bear markets)</li>
+<li>The effect differs for large vs small values of X (e.g., large vs
+small shocks)</li>
+<li>There is asymmetry (e.g., positive vs negative shocks have different
+effects)</li>
+<li>You want to understand the complete dependence structure between two
+variables</li>
+</ol>
+</div>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Sim, N. and Zhou, H. (2015). Oil Prices, US Stock Return, and the
+Dependence Between Their Quantiles. <em>Journal of Banking &amp;
+Finance</em>, 55, 1-12. <a href="doi:10.1016/j.jbankfin.2015.01.013" class="uri">doi:10.1016/j.jbankfin.2015.01.013</a></p>
+<p>Koenker, R. (2005). <em>Quantile Regression</em>. Cambridge
+University Press.</p>
+<p>Koenker, R. and Xiao, Z. (2006). Quantile Autoregression. <em>Journal
+of the American Statistical Association</em>, 101, 980-990.</p>
+</div>
+<div id="session-info" class="section level2">
+<h2>Session Info</h2>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co">#&gt; R version 4.5.2 (2025-10-31 ucrt)</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt; Platform: x86_64-w64-mingw32/x64</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; Running under: Windows 11 x64 (build 26100)</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; Matrix products: default</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt;   LAPACK version 3.12.1</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt; locale:</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt; [1] LC_COLLATE=C                   LC_CTYPE=French_France.utf8   </span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="co">#&gt; [3] LC_MONETARY=French_France.utf8 LC_NUMERIC=C                  </span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a><span class="co">#&gt; [5] LC_TIME=French_France.utf8    </span></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co">#&gt; time zone: Europe/Paris</span></span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a><span class="co">#&gt; tzcode source: internal</span></span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a><span class="co">#&gt; attached base packages:</span></span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a><span class="co">#&gt; other attached packages:</span></span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a><span class="co">#&gt; [1] QuantileOnQuantile_1.0.3</span></span>
+<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
+<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a><span class="co">#&gt;  [1] Matrix_1.7-4       gtable_0.3.6       jsonlite_2.0.0     dplyr_1.1.4       </span></span>
+<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a><span class="co">#&gt;  [5] compiler_4.5.2     tidyselect_1.2.1   MatrixModels_0.5-4 tidyr_1.3.2       </span></span>
+<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a><span class="co">#&gt;  [9] jquerylib_0.1.4    splines_4.5.2      scales_1.4.0       yaml_2.3.12       </span></span>
+<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a><span class="co">#&gt; [13] fastmap_1.2.0      lattice_0.22-7     ggplot2_4.0.1      R6_2.6.1          </span></span>
+<span id="cb13-28"><a href="#cb13-28" tabindex="-1"></a><span class="co">#&gt; [17] generics_0.1.4     knitr_1.51         htmlwidgets_1.6.4  MASS_7.3-65       </span></span>
+<span id="cb13-29"><a href="#cb13-29" tabindex="-1"></a><span class="co">#&gt; [21] tibble_3.3.1       bslib_0.9.0        pillar_1.11.1      RColorBrewer_1.1-3</span></span>
+<span id="cb13-30"><a href="#cb13-30" tabindex="-1"></a><span class="co">#&gt; [25] rlang_1.1.7        cachem_1.1.0       xfun_0.56          sass_0.4.10       </span></span>
+<span id="cb13-31"><a href="#cb13-31" tabindex="-1"></a><span class="co">#&gt; [29] S7_0.2.1           lazyeval_0.2.2     otel_0.2.0         viridisLite_0.4.2 </span></span>
+<span id="cb13-32"><a href="#cb13-32" tabindex="-1"></a><span class="co">#&gt; [33] plotly_4.12.0      cli_3.6.5          magrittr_2.0.4     digest_0.6.39     </span></span>
+<span id="cb13-33"><a href="#cb13-33" tabindex="-1"></a><span class="co">#&gt; [37] grid_4.5.2         rstudioapi_0.18.0  quantreg_6.1       lifecycle_1.0.5   </span></span>
+<span id="cb13-34"><a href="#cb13-34" tabindex="-1"></a><span class="co">#&gt; [41] vctrs_0.7.0        data.table_1.18.0  SparseM_1.84-2     evaluate_1.0.5    </span></span>
+<span id="cb13-35"><a href="#cb13-35" tabindex="-1"></a><span class="co">#&gt; [45] glue_1.8.0         farver_2.1.2       survival_3.8-3     purrr_1.2.1       </span></span>
+<span id="cb13-36"><a href="#cb13-36" tabindex="-1"></a><span class="co">#&gt; [49] httr_1.4.7         rmarkdown_2.30     pkgconfig_2.0.3    tools_4.5.2       </span></span>
+<span id="cb13-37"><a href="#cb13-37" tabindex="-1"></a><span class="co">#&gt; [53] htmltools_0.5.9</span></span></code></pre></div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
